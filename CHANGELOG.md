@@ -1,6 +1,7 @@
 # Changelog
 
 ## Iterácia 1 – statické PDF (MVP)
+- Pridaný `zadanie.md` so špecifikáciou Iterácie 1 (vstupy a výstup, technické pravidlá, vzhľad PDF).
 - Vytvorený skript `vygeneruj_ponuku.py` (reportlab, `SimpleDocTemplate` + story, bez `canvas`).
 - Funkcie s type hints: `registruj_fonty`, `nacitaj_firmu`, `nacitaj_cennik`, `vytvor_tabulku`, `vygeneruj_pdf` (+ pomocné `vytvor_hlavicku`, `vytvor_suhrn`, `formatuj_cenu`, `vytvor_styly`).
 - Registrácia rodiny fontov Arial – funguje diakritika aj znak €.
