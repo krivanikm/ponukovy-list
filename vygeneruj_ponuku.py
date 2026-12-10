@@ -2,6 +2,8 @@
 
 import csv
 import json
+import re
+import unicodedata
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -19,14 +21,6 @@ from reportlab.platypus import Image, Paragraph, SimpleDocTemplate, Spacer, Tabl
 ZAKLAD = Path(__file__).resolve().parent
 INPUTS = ZAKLAD / "inputs"
 OUTPUTS = ZAKLAD / "outputs"
-SUBOR_PDF = OUTPUTS / "ponuka_test.pdf"
-
-# Ukážkový zákazník – v ďalšej iterácii ho nahradí input()
-ZAKAZNIK = {
-    "nazov": "Testovací zákazník",
-    "oslovenie": "Vážený zákazník",
-    "zlava_percent": 10,
-}
 
 # Farby dokumentu
 FARBA_HLAVICKY = colors.HexColor("#1F6F43")
@@ -73,6 +67,64 @@ def formatuj_cenu(suma: float) -> str:
     """Naformátuje sumu po slovensky, napr. 1 234,50 €."""
     text = f"{suma:,.2f}".replace(",", " ").replace(".", ",")
     return f"{text}\u00a0€"
+
+
+def vypis_cennik(polozky: list[dict]) -> None:
+    """Vypíše očíslovaný cenník do terminálu."""
+    print("=== DOSTUPNÝ CENNÍK ===")
+    for cislo, polozka in enumerate(polozky, start=1):
+        print(f"{cislo:2}. [{polozka['kategoria']}] {polozka['nazov']} ({formatuj_cenu(polozka['cena_bez_dph'])} / {polozka['jednotka']})")
+
+
+def vyber_polozky(polozky: list[dict]) -> list[dict]:
+    """Opýta sa na čísla položiek oddelené čiarkou a vráti vybrané položky."""
+    while True:
+        vstup = input("Zadaj čísla položiek oddelené čiarkou (napr. 1, 3, 5): ")
+        try:
+            cisla = [int(cast) for cast in vstup.split(",") if cast.strip()]
+        except ValueError:
+            print("Zadávaj len čísla oddelené čiarkou.")
+            continue
+        if not cisla:
+            print("Vyber aspoň jednu položku.")
+            continue
+        if any(c < 1 or c > len(polozky) for c in cisla):
+            print(f"Čísla musia byť od 1 do {len(polozky)}.")
+            continue
+        # Duplicitné čísla sa vynechajú, poradie ostane podľa zadania
+        return [polozky[c - 1] for c in dict.fromkeys(cisla)]
+
+
+def zadaj_zlavu() -> float:
+    """Opýta sa na výšku zľavy v %, prázdny vstup znamená 0 %."""
+    while True:
+        vstup = input("Výška zľavy v % (Enter = 0): ").strip().replace(",", ".")
+        if not vstup:
+            return 0
+        try:
+            zlava = float(vstup)
+        except ValueError:
+            print("Zadaj číslo, napr. 10.")
+            continue
+        if 0 <= zlava <= 100:
+            return zlava
+        print("Zľava musí byť od 0 do 100 %.")
+
+
+def zadaj_text(otazka: str) -> str:
+    """Opýta sa na neprázdny text."""
+    while True:
+        text = input(otazka).strip()
+        if text:
+            return text
+        print("Údaj nesmie byť prázdny.")
+
+
+def nazov_suboru(zakaznik: str) -> str:
+    """Z názvu zákazníka vytvorí názov súboru bez diakritiky a medzier."""
+    bez_diakritiky = unicodedata.normalize("NFKD", zakaznik).encode("ascii", "ignore").decode()
+    slug = re.sub(r"[^a-z0-9]+", "_", bez_diakritiky.lower()).strip("_")
+    return f"ponuka_{slug or 'zakaznik'}.pdf"
 
 
 def vytvor_styly() -> dict[str, ParagraphStyle]:
@@ -149,8 +201,14 @@ def vytvor_suhrn(polozky: list[dict], firma: dict, zlava_percent: float, styly: 
 
     riadky = [
         ("Medzisúčet bez DPH", formatuj_cenu(medzisucet)),
-        (f"Zľava {zlava_percent:g} %", "−" + formatuj_cenu(zlava)),
-        ("Po zľave", formatuj_cenu(po_zlave)),
+    ]
+    # Bez zľavy sa riadky so zľavou nezobrazia
+    if zlava_percent:
+        riadky += [
+            (f"Zľava {zlava_percent:g} %", "−" + formatuj_cenu(zlava)),
+            ("Po zľave", formatuj_cenu(po_zlave)),
+        ]
+    riadky += [
         (f"DPH {firma['sadzba_dph']} %", formatuj_cenu(dph)),
         ("<b>CELKOM S DPH</b>", f"<b>{formatuj_cenu(celkom)}</b>"),
     ]
@@ -204,6 +262,14 @@ def vygeneruj_pdf(firma: dict, polozky: list[dict], zakaznik: dict, cesta: Path)
 if __name__ == "__main__":
     registruj_fonty()
     firma = nacitaj_firmu(INPUTS / "firma.json")
-    polozky = nacitaj_cennik(INPUTS / "cennik.csv")
-    vygeneruj_pdf(firma, polozky, ZAKAZNIK, SUBOR_PDF)
-    print(f"PDF uložené: {SUBOR_PDF}")
+    cennik = nacitaj_cennik(INPUTS / "cennik.csv")
+
+    vypis_cennik(cennik)
+    vybrane = vyber_polozky(cennik)
+    zakaznik = {"zlava_percent": zadaj_zlavu()}
+    zakaznik["nazov"] = zadaj_text("Názov / firma zákazníka: ")
+    zakaznik["oslovenie"] = zadaj_text("Oslovenie zákazníka: ")
+
+    cesta = OUTPUTS / nazov_suboru(zakaznik["nazov"])
+    vygeneruj_pdf(firma, vybrane, zakaznik, cesta)
+    print(f"Hotovo! Ponukový list bol uložený do: {cesta.relative_to(ZAKLAD).as_posix()}")

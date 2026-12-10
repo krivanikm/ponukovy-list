@@ -1,5 +1,14 @@
 # Changelog
 
+## Iterácia 2 – interaktívny výber v termináli
+- `cennik.csv` doplnený na 12 položiek.
+- Odstránený napevno zadaný zákazník `ZAKAZNIK` – zákazník, oslovenie a zľava sa zadávajú pri spustení.
+- Nové funkcie: `vypis_cennik` (očíslovaný cenník), `vyber_polozky` (čísla oddelené čiarkou, kontrola rozsahu, bez duplicít), `zadaj_zlavu` (Enter = 0 %, 0–100), `zadaj_text`, `nazov_suboru`.
+- Pri neplatnom vstupe sa otázka zopakuje.
+- PDF obsahuje len vybrané položky a ukladá sa do `outputs/ponuka_<zakaznik>.pdf` (bez diakritiky a medzier).
+- Pri zľave 0 % sa v súhrne nezobrazujú riadky „Zľava“ a „Po zľave“.
+- `zadanie.md` doplnené o sekciu Iterácia 2, `README.md` o návod na interaktívne spustenie.
+
 ## Iterácia 1 – statické PDF (MVP)
 - Pridaný `zadanie.md` so špecifikáciou Iterácie 1 (vstupy a výstup, technické pravidlá, vzhľad PDF).
 - Vytvorený skript `vygeneruj_ponuku.py` (reportlab, `SimpleDocTemplate` + story, bez `canvas`).

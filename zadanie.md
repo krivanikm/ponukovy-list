@@ -19,3 +19,25 @@
 - Tabuľka položiek: dlhé popisy v `Paragraph` (zalamovanie), ceny zarovnané doprava vo formáte `420,00 €`, vlastná HEX farba hlavičky, jemné striedanie riadkov.
 - Súhrn pod položkami: Medzisúčet bez DPH → Zľava → Po zľave → DPH → CELKOM S DPH.
 - Päta: záverečná poznámka z `firma.json`.
+
+## Iterácia 2 — Interaktívny výber v termináli
+
+### Čo sa mení
+- Doteraz išli do PDF všetky položky cenníka a zákazník so zľavou boli napevno v kóde.
+- Teraz sa pri spustení vyberú položky aj zadá zákazník, oslovenie a zľava.
+
+### Cenník
+- `inputs/cennik.csv` má aspoň 10 položiek.
+
+### Priebeh v termináli
+1. Vypíše sa očíslovaný cenník v tvare `N. [kategória] názov (cena / jednotka)`.
+2. Zadajú sa čísla položiek oddelené čiarkou (napr. `1, 3, 5`); medzery sú povolené, duplicitné čísla sa vynechajú.
+3. Zadá sa zľava v % (Enter = 0 %, desatinná čiarka aj bodka, rozsah 0–100).
+4. Zadá sa názov / firma zákazníka a oslovenie (nesmú byť prázdne).
+5. Pri neplatnom vstupe program vypíše chybu a otázku zopakuje.
+6. PDF obsahuje len vybrané položky a uloží sa do `outputs/ponuka_<zakaznik>.pdf` — názov malými písmenami, bez diakritiky, medzery a ostatné znaky nahradené `_` (napr. `ponuka_stavba_orava_s_r_o.pdf`).
+7. Na konci sa vypíše cesta k uloženému PDF.
+
+### Výpočty
+- Zľava sa počíta z medzisúčtu, DPH z ceny po zľave.
+- Pri zľave 0 % sa riadky „Zľava“ a „Po zľave“ v súhrne nezobrazia.
