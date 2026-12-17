@@ -1,5 +1,13 @@
 # Changelog
 
+## Iterácia 3 – odolnosť, množstvá a ukážkové PDF
+- Zľava je obmedzená na 0–50 % (konštanta `MAX_ZLAVA`), pri inej hodnote sa otázka zopakuje.
+- Nová funkcia `zadaj_mnozstva` – množstvo pre každú vybranú položku (Enter = 1, len kladné celé číslo).
+- Nová funkcia `spolu_polozky` – cena/j. × množstvo; z nej sa počíta medzisúčet.
+- Tabuľka v PDF má nové stĺpce Mn. a Spolu bez DPH, šírky stĺpcov upravené na 174 mm.
+- Pridané ukážkové PDF `outputs/ukazka_ponuky.pdf` (4 položky, rôzne množstvá, zľava 10 %).
+- `zadanie.md` doplnené o sekciu Iterácia 3, `README.md` o množstvá a ukážkové PDF.
+
 ## Iterácia 2 – interaktívny výber v termináli
 - `cennik.csv` doplnený na 12 položiek.
 - Odstránený napevno zadaný zákazník `ZAKAZNIK` – zákazník, oslovenie a zľava sa zadávajú pri spustení.

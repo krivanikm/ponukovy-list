@@ -41,3 +41,22 @@
 ### Výpočty
 - Zľava sa počíta z medzisúčtu, DPH z ceny po zľave.
 - Pri zľave 0 % sa riadky „Zľava“ a „Po zľave“ v súhrne nezobrazia.
+
+## Iterácia 3 — Odolnosť, množstvá a ukážkové PDF
+
+### Validácia vstupov
+- Program pri zlom vstupe nespadne: vypíše zrozumiteľnú chybu a otázku zopakuje.
+- Výber položiek: prázdny vstup, text (napr. `abc`) aj neexistujúce číslo (napr. `99`) sú chyba.
+- Zľava: povolený rozsah je 0–50 % (Enter = 0 %), napr. `-5` alebo `80` je chyba.
+
+### Množstvá položiek
+- Po výbere sa program pri každej vybranej položke opýta na množstvo (počet kusov / dní).
+- Enter = 1, inak len kladné celé číslo (`0`, `-2` aj text sú chyba).
+
+### Tabuľka v PDF
+- Stĺpce: Položka, Popis, MJ, **Mn.**, **Cena/j.** (bez DPH), **Spolu bez DPH** (cena/j. × množstvo).
+- Šírky stĺpcov spolu 174 mm, aby sa tabuľka zmestila na šírku A4 s okrajmi 18 mm.
+- Medzisúčet sa počíta zo stĺpca Spolu bez DPH.
+
+### Ukážkové PDF
+- V repozitári je `outputs/ukazka_ponuky.pdf` – aspoň 3 položky s rôznymi množstvami a zľavou 10 %.

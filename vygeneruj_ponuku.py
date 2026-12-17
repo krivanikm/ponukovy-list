@@ -27,6 +27,9 @@ FARBA_HLAVICKY = colors.HexColor("#1F6F43")
 FARBA_RIADKU = colors.HexColor("#EEF5F0")
 FARBA_CIARY = colors.HexColor("#B9D3C2")
 
+# Najvyššia povolená zľava v %
+MAX_ZLAVA = 50
+
 # Kandidáti na súbory fontu Arial (Windows), záložne Liberation/Noto Sans (Linux)
 FONTY = {
     "Arial": ["C:/Windows/Fonts/arial.ttf", "/usr/share/fonts/TTF/LiberationSans-Regular.ttf", "/usr/share/fonts/noto/NotoSans-Regular.ttf"],
@@ -92,13 +95,32 @@ def vyber_polozky(polozky: list[dict]) -> list[dict]:
             print(f"Čísla musia byť od 1 do {len(polozky)}.")
             continue
         # Duplicitné čísla sa vynechajú, poradie ostane podľa zadania
-        return [polozky[c - 1] for c in dict.fromkeys(cisla)]
+        return [dict(polozky[c - 1]) for c in dict.fromkeys(cisla)]
+
+
+def zadaj_mnozstva(polozky: list[dict]) -> None:
+    """Pri každej vybranej položke sa opýta na množstvo (Enter = 1, kladné celé číslo)."""
+    for polozka in polozky:
+        while True:
+            vstup = input(f"Množstvo – {polozka['nazov']} ({polozka['jednotka']}) [Enter = 1]: ").strip()
+            if not vstup:
+                polozka["mnozstvo"] = 1
+                break
+            try:
+                mnozstvo = int(vstup)
+            except ValueError:
+                print("Zadaj kladné celé číslo, napr. 3.")
+                continue
+            if mnozstvo > 0:
+                polozka["mnozstvo"] = mnozstvo
+                break
+            print("Množstvo musí byť aspoň 1.")
 
 
 def zadaj_zlavu() -> float:
     """Opýta sa na výšku zľavy v %, prázdny vstup znamená 0 %."""
     while True:
-        vstup = input("Výška zľavy v % (Enter = 0): ").strip().replace(",", ".")
+        vstup = input(f"Výška zľavy v % (0–{MAX_ZLAVA}, Enter = 0): ").strip().replace(",", ".")
         if not vstup:
             return 0
         try:
@@ -106,9 +128,9 @@ def zadaj_zlavu() -> float:
         except ValueError:
             print("Zadaj číslo, napr. 10.")
             continue
-        if 0 <= zlava <= 100:
+        if 0 <= zlava <= MAX_ZLAVA:
             return zlava
-        print("Zľava musí byť od 0 do 100 %.")
+        print(f"Zľava musí byť od 0 do {MAX_ZLAVA} %.")
 
 
 def zadaj_text(otazka: str) -> str:
@@ -125,6 +147,11 @@ def nazov_suboru(zakaznik: str) -> str:
     bez_diakritiky = unicodedata.normalize("NFKD", zakaznik).encode("ascii", "ignore").decode()
     slug = re.sub(r"[^a-z0-9]+", "_", bez_diakritiky.lower()).strip("_")
     return f"ponuka_{slug or 'zakaznik'}.pdf"
+
+
+def spolu_polozky(polozka: dict) -> float:
+    """Vráti cenu položky bez DPH vynásobenú množstvom."""
+    return round(polozka["cena_bez_dph"] * polozka["mnozstvo"], 2)
 
 
 def vytvor_styly() -> dict[str, ParagraphStyle]:
@@ -166,17 +193,22 @@ def vytvor_tabulku(polozky: list[dict], styly: dict[str, ParagraphStyle]) -> Tab
         Paragraph("Položka", styly["hlavicka"]),
         Paragraph("Popis", styly["hlavicka"]),
         Paragraph("MJ", styly["hlavicka"]),
-        Paragraph("Cena bez DPH", styly["hlavicka_vpravo"]),
+        Paragraph("Mn.", styly["hlavicka_vpravo"]),
+        Paragraph("Cena/j.", styly["hlavicka_vpravo"]),
+        Paragraph("Spolu bez DPH", styly["hlavicka_vpravo"]),
     ]]
     for polozka in polozky:
         data.append([
             Paragraph(f"<b>{polozka['nazov']}</b><br/><font size=7.5>{polozka['kategoria']}</font>", styly["maly"]),
             Paragraph(polozka["popis"], styly["maly"]),
             Paragraph(polozka["jednotka"], styly["maly"]),
+            Paragraph(str(polozka["mnozstvo"]), styly["vpravo"]),
             Paragraph(formatuj_cenu(polozka["cena_bez_dph"]), styly["vpravo"]),
+            Paragraph(formatuj_cenu(spolu_polozky(polozka)), styly["vpravo"]),
         ])
 
-    tabulka = Table(data, colWidths=[40 * mm, 92 * mm, 14 * mm, 28 * mm], repeatRows=1)
+    # Šírky stĺpcov spolu 174 mm = šírka A4 bez okrajov
+    tabulka = Table(data, colWidths=[34 * mm, 68 * mm, 11 * mm, 12 * mm, 23 * mm, 26 * mm], repeatRows=1)
     styl = [
         ("BACKGROUND", (0, 0), (-1, 0), FARBA_HLAVICKY),
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
@@ -193,7 +225,7 @@ def vytvor_tabulku(polozky: list[dict], styly: dict[str, ParagraphStyle]) -> Tab
 
 def vytvor_suhrn(polozky: list[dict], firma: dict, zlava_percent: float, styly: dict[str, ParagraphStyle]) -> Table:
     """Vypočíta a vytvorí súhrn: medzisúčet, zľava, po zľave, DPH a celková suma."""
-    medzisucet = sum(p["cena_bez_dph"] for p in polozky)
+    medzisucet = sum(spolu_polozky(p) for p in polozky)
     zlava = round(medzisucet * zlava_percent / 100, 2)
     po_zlave = medzisucet - zlava
     dph = round(po_zlave * firma["sadzba_dph"] / 100, 2)
@@ -266,6 +298,7 @@ if __name__ == "__main__":
 
     vypis_cennik(cennik)
     vybrane = vyber_polozky(cennik)
+    zadaj_mnozstva(vybrane)
     zakaznik = {"zlava_percent": zadaj_zlavu()}
     zakaznik["nazov"] = zadaj_text("Názov / firma zákazníka: ")
     zakaznik["oslovenie"] = zadaj_text("Oslovenie zákazníka: ")
