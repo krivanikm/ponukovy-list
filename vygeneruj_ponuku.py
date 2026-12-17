@@ -3,8 +3,9 @@
 import csv
 import json
 import re
+import shutil
 import unicodedata
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from reportlab.lib import colors
@@ -21,6 +22,9 @@ from reportlab.platypus import Image, Paragraph, SimpleDocTemplate, Spacer, Tabl
 ZAKLAD = Path(__file__).resolve().parent
 INPUTS = ZAKLAD / "inputs"
 OUTPUTS = ZAKLAD / "outputs"
+TO_BE_PROCESSED = ZAKLAD / "TO_BE_PROCESSED"
+GENERATED = ZAKLAD / "GENERATED"
+LOG = OUTPUTS / "spracovanie.log"
 
 # Farby dokumentu
 FARBA_HLAVICKY = colors.HexColor("#1F6F43")
@@ -291,11 +295,86 @@ def vygeneruj_pdf(firma: dict, polozky: list[dict], zakaznik: dict, cesta: Path)
     doc.build(story)
 
 
-if __name__ == "__main__":
-    registruj_fonty()
-    firma = nacitaj_firmu(INPUTS / "firma.json")
-    cennik = nacitaj_cennik(INPUTS / "cennik.csv")
+def je_cele_cislo(hodnota) -> bool:
+    """Overí, či je hodnota celé číslo (bool sa nepočíta)."""
+    return isinstance(hodnota, int) and not isinstance(hodnota, bool)
 
+
+def nacitaj_poziadavku(cesta: Path, cennik: list[dict]) -> tuple[list[dict], dict]:
+    """Načíta a overí požiadavku z JSON súboru, pri chybe vyhodí ValueError s dôvodom."""
+    try:
+        with open(cesta, encoding="utf-8") as subor:
+            data = json.load(subor)
+    except json.JSONDecodeError as chyba:
+        raise ValueError(f"neplatný JSON ({chyba.msg}, riadok {chyba.lineno})")
+    if not isinstance(data, dict):
+        raise ValueError("súbor neobsahuje JSON objekt")
+
+    for kluc in ("zakaznik", "oslovenie"):
+        if not isinstance(data.get(kluc), str) or not data[kluc].strip():
+            raise ValueError(f"chýba údaj „{kluc}“")
+
+    zlava = data.get("zlava", 0)
+    if isinstance(zlava, bool) or not isinstance(zlava, (int, float)):
+        raise ValueError("zľava musí byť číslo")
+    if not 0 <= zlava <= MAX_ZLAVA:
+        raise ValueError(f"zľava {zlava:g} % je mimo rozsahu 0–{MAX_ZLAVA} %")
+
+    zoznam = data.get("polozky")
+    if not isinstance(zoznam, list) or not zoznam:
+        raise ValueError("chýba zoznam položiek „polozky“")
+
+    polozky = []
+    pouzite = set()
+    for zaznam in zoznam:
+        cislo = zaznam.get("cislo") if isinstance(zaznam, dict) else None
+        if not je_cele_cislo(cislo):
+            raise ValueError("každá položka musí mať celé číslo „cislo“")
+        if not 1 <= cislo <= len(cennik):
+            raise ValueError(f"položka {cislo} nie je v cenníku (1–{len(cennik)})")
+        if cislo in pouzite:
+            raise ValueError(f"položka {cislo} je zadaná viackrát")
+        mnozstvo = zaznam.get("mnozstvo")
+        if not je_cele_cislo(mnozstvo) or mnozstvo < 1:
+            raise ValueError(f"položka {cislo} nemá platné množstvo (kladné celé číslo)")
+        pouzite.add(cislo)
+        polozky.append(dict(cennik[cislo - 1], mnozstvo=mnozstvo))
+
+    zakaznik = {"nazov": data["zakaznik"].strip(), "oslovenie": data["oslovenie"].strip(), "zlava_percent": zlava}
+    return polozky, zakaznik
+
+
+def zapis_log(nazov: str, sprava: str) -> None:
+    """Pripíše riadok o spracovaní súboru do outputs/spracovanie.log."""
+    OUTPUTS.mkdir(exist_ok=True)
+    cas = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    with open(LOG, "a", encoding="utf-8") as subor:
+        subor.write(f"{cas} · {nazov} · {sprava}\n")
+
+
+def spracuj_davku(firma: dict, cennik: list[dict], subory: list[Path]) -> None:
+    """Spracuje požiadavky z TO_BE_PROCESSED/, úspešné presunie do GENERATED/, chybné nechá na mieste."""
+    GENERATED.mkdir(exist_ok=True)
+    ok = 0
+    for subor in subory:
+        try:
+            polozky, zakaznik = nacitaj_poziadavku(subor, cennik)
+            cesta = OUTPUTS / nazov_suboru(zakaznik["nazov"])
+            vygeneruj_pdf(firma, polozky, zakaznik, cesta)
+        except (ValueError, OSError) as chyba:
+            zapis_log(subor.name, f"CHYBA: {chyba}")
+            print(f"✗ {subor.name}: {chyba}")
+            continue
+        shutil.move(str(subor), str(GENERATED / subor.name))
+        vystup = cesta.relative_to(ZAKLAD).as_posix()
+        zapis_log(subor.name, f"OK → {vystup}")
+        print(f"✓ {subor.name} → {vystup}")
+        ok += 1
+    print(f"Spracované: {ok} z {len(subory)}. Záznam: {LOG.relative_to(ZAKLAD).as_posix()}")
+
+
+def interaktivny_rezim(firma: dict, cennik: list[dict]) -> None:
+    """Zadanie jednej ponuky cez input() ako v Iterácii 3."""
     vypis_cennik(cennik)
     vybrane = vyber_polozky(cennik)
     zadaj_mnozstva(vybrane)
@@ -306,3 +385,16 @@ if __name__ == "__main__":
     cesta = OUTPUTS / nazov_suboru(zakaznik["nazov"])
     vygeneruj_pdf(firma, vybrane, zakaznik, cesta)
     print(f"Hotovo! Ponukový list bol uložený do: {cesta.relative_to(ZAKLAD).as_posix()}")
+
+
+if __name__ == "__main__":
+    registruj_fonty()
+    firma = nacitaj_firmu(INPUTS / "firma.json")
+    cennik = nacitaj_cennik(INPUTS / "cennik.csv")
+
+    TO_BE_PROCESSED.mkdir(exist_ok=True)
+    poziadavky = sorted(TO_BE_PROCESSED.glob("*.json"))
+    if poziadavky:
+        spracuj_davku(firma, cennik, poziadavky)
+    else:
+        interaktivny_rezim(firma, cennik)

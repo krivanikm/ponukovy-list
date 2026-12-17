@@ -1,0 +1,6 @@
+2026-12-17 10:39:59 · kaviaren_lipa.json · OK → outputs/ponuka_kaviaren_lipa.pdf
+2026-12-17 10:39:59 · stavba_orava.json · OK → outputs/ponuka_stavba_orava_s_r_o.pdf
+2026-12-17 10:40:00 · bez_zakaznika.json · CHYBA: chýba údaj „zakaznik“
+2026-12-17 10:40:00 · chybna.json · CHYBA: položka 99 nie je v cenníku (1–12)
+2026-12-17 10:40:00 · hotel_rohace.json · OK → outputs/ponuka_hotel_rohace.pdf
+2026-12-17 10:40:00 · zla_zlava.json · CHYBA: zľava 80 % je mimo rozsahu 0–50 %

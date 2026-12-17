@@ -1,0 +1,10 @@
+{
+  "zakaznik": "Stavba Orava s.r.o.",
+  "oslovenie": "Vážený pán Novák",
+  "zlava": 10,
+  "polozky": [
+    {"cislo": 1, "mnozstvo": 1},
+    {"cislo": 4, "mnozstvo": 3},
+    {"cislo": 12, "mnozstvo": 5}
+  ]
+}

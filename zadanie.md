@@ -60,3 +60,28 @@
 
 ### Ukážkové PDF
 - V repozitári je `outputs/ukazka_ponuky.pdf` – aspoň 3 položky s rôznymi množstvami a zľavou 10 %.
+
+## Iterácia 4 — Dávkové spracovanie
+
+### Čo sa mení
+- Doteraz sa každá ponuka zadávala ručne cez `input()`, jedna po druhej.
+- Teraz sa požiadavky pripravia vopred ako JSON súbory v priečinku `TO_BE_PROCESSED/` a program ich spracuje naraz.
+
+### Formát požiadavky
+- Vzor je v `inputs/VZOR_poziadavka.json`:
+  - `zakaznik` – názov / firma zákazníka (povinné, neprázdne),
+  - `oslovenie` – oslovenie (povinné, neprázdne),
+  - `zlava` – zľava v % (číslo 0–50, ak chýba, je 0),
+  - `polozky` – neprázdny zoznam `{"cislo": N, "mnozstvo": M}`, kde `cislo` je poradie v cenníku (ako pri výbere v termináli) a `mnozstvo` kladné celé číslo; to isté číslo nesmie byť dvakrát.
+
+### Priebeh
+1. Pri spustení program pozrie do `TO_BE_PROCESSED/` (ak neexistuje, vytvorí ho).
+2. Ak sú tam súbory `.json`, spracuje ich jeden po druhom v abecednom poradí:
+   - PDF uloží do `outputs/ponuka_<zakaznik>.pdf` (názov ako v Iterácii 2),
+   - spracovaný súbor presunie do `GENERATED/` (rovnaký názov sa prepíše).
+3. Chybný súbor (neplatný JSON, neexistujúca položka, zľava mimo 0–50 %, chýbajúci údaj, zlé množstvo) ostane v `TO_BE_PROCESSED/`, program vypíše chybu a pokračuje ďalším súborom.
+4. Ak v `TO_BE_PROCESSED/` nie je žiadny `.json`, program beží interaktívne ako v Iterácii 3.
+5. Na konci vypíše, koľko súborov sa podarilo spracovať.
+
+### Log
+- O každom súbore sa pripíše riadok do `outputs/spracovanie.log` v tvare `dátum čas · súbor · OK → cesta k PDF` alebo `dátum čas · súbor · CHYBA: dôvod`.

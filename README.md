@@ -13,10 +13,14 @@ ponukovy-list/
 ├── inputs/
 │   ├── firma.json        # údaje o firme, sadzba DPH, platnosť, úvodná a záverečná veta
 │   ├── cennik.csv        # položky: kategoria, nazov, popis, jednotka, cena_bez_dph
-│   └── logo.png          # logo firmy v hlavičke
+│   ├── logo.png          # logo firmy v hlavičke
+│   └── VZOR_poziadavka.json  # vzor požiadavky pre dávkové spracovanie
+├── TO_BE_PROCESSED/      # požiadavky čakajúce na spracovanie
+├── GENERATED/            # už spracované požiadavky
 ├── outputs/
 │   ├── ukazka_ponuky.pdf       # ukážkové PDF
-│   └── ponuka_<zakaznik>.pdf   # vygenerované ponuky
+│   ├── ponuka_<zakaznik>.pdf   # vygenerované ponuky
+│   └── spracovanie.log         # záznam dávkového spracovania
 ├── vygeneruj_ponuku.py   # hlavný skript
 ├── zadanie.md            # špecifikácia po iteráciách
 ├── README.md
@@ -52,6 +56,31 @@ Názov / firma zákazníka: Stavba Orava s.r.o.
 Oslovenie zákazníka: Vážený pán Novák
 Hotovo! Ponukový list bol uložený do: outputs/ponuka_stavba_orava_s_r_o.pdf
 ```
+
+## Dávkové spracovanie
+1. Skopíruj `inputs/VZOR_poziadavka.json` do `TO_BE_PROCESSED/` pod novým menom (napr. `stavba_orava.json`) a uprav ho:
+   ```json
+   {
+     "zakaznik": "Stavba Orava s.r.o.",
+     "oslovenie": "Vážený pán Novák",
+     "zlava": 10,
+     "polozky": [
+       {"cislo": 1, "mnozstvo": 1},
+       {"cislo": 4, "mnozstvo": 3}
+     ]
+   }
+   ```
+   `cislo` = poradie položky v cenníku, `mnozstvo` = počet kusov / dní, `zlava` = zľava v % (0–50).
+2. Spusti `python vygeneruj_ponuku.py`.
+3. Každá správna požiadavka vytvorí `outputs/ponuka_<zakaznik>.pdf` a presunie sa do `GENERATED/`.
+4. Chybná požiadavka ostane v `TO_BE_PROCESSED/` a dôvod chyby sa vypíše.
+5. O každom súbore je riadok v `outputs/spracovanie.log`:
+   ```
+   2026-12-17 10:40:00 · chybna.json · CHYBA: položka 99 nie je v cenníku (1–12)
+   2026-12-17 10:40:00 · stavba_orava.json · OK → outputs/ponuka_stavba_orava_s_r_o.pdf
+   ```
+
+Ak je `TO_BE_PROCESSED/` prázdny, program sa pýta interaktívne (pozri vyššie).
 
 ## Ukážka
 Ukážkové PDF: [`outputs/ukazka_ponuky.pdf`](outputs/ukazka_ponuky.pdf)

@@ -1,5 +1,14 @@
 # Changelog
 
+## Iterácia 4 – dávkové spracovanie
+- Nové priečinky `TO_BE_PROCESSED/` (požiadavky na spracovanie) a `GENERATED/` (spracované požiadavky).
+- Vzor požiadavky `inputs/VZOR_poziadavka.json`, pripravené požiadavky `stavba_orava.json` a `kaviaren_lipa.json`.
+- Nové funkcie: `nacitaj_poziadavku` (načítanie a kontrola JSON), `spracuj_davku`, `zapis_log`, `interaktivny_rezim`, `je_cele_cislo`.
+- Ak sú v `TO_BE_PROCESSED/` súbory `.json`, spracujú sa naraz; inak program beží interaktívne ako doteraz.
+- Chybná požiadavka ostane v `TO_BE_PROCESSED/`, chyba sa vypíše a spracovanie pokračuje.
+- Záznam o každom súbore v `outputs/spracovanie.log` (OK / CHYBA s dôvodom).
+- `zadanie.md` doplnené o sekciu Iterácia 4, `README.md` o návod na dávkové spracovanie.
+
 ## Iterácia 3 – odolnosť, množstvá a ukážkové PDF
 - Zľava je obmedzená na 0–50 % (konštanta `MAX_ZLAVA`), pri inej hodnote sa otázka zopakuje.
 - Nová funkcia `zadaj_mnozstva` – množstvo pre každú vybranú položku (Enter = 1, len kladné celé číslo).

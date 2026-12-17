@@ -1,0 +1,9 @@
+{
+  "zakaznik": "Kaviareň Lipa",
+  "oslovenie": "Vážená pani Kováčová",
+  "zlava": 5,
+  "polozky": [
+    {"cislo": 2, "mnozstvo": 4},
+    {"cislo": 11, "mnozstvo": 2}
+  ]
+}
